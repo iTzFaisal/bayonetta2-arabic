@@ -36,8 +36,11 @@ same studio, reused `artext.py`, `bntx.py`, `cpk.py`, `cpk_build.py`, fonts).
   - README.md (bilingual), REDDIT_POST.md, LICENSE = CC BY-NC-SA 4.0 (whole project; user's choice, no MIT),
     fonts OFLs.
   - tools/ cleaned (B1 leftovers removed); `tools/extract_cpk.py` rewritten for B2 (`_us.dat` -> work/x).
-  - work/eden_test deleted (had copied keys). Publish plan awaiting user's yes: gh repo create
-    iTzFaisal/bayonetta2-arabic --public, push, gh release create v1.0 dist/iTzFaisal-Arabic.zip.
+  - work/eden_test deleted (had copied keys).
+- PUBLISHED: https://github.com/iTzFaisal/bayonetta2-arabic (public) and release v1.0
+  (https://github.com/iTzFaisal/bayonetta2-arabic/releases/tag/v1.0) with iTzFaisal-Arabic.zip (sha256
+  657921020e91c9711b716bb009781e53d9c348c21b8e563cbc26faceb3555bfb) + .sha256, on 2026-12-18.
+  REDDIT_POST.md is the draft for the user to post.
 
 ## Running the tools
 - Run from the repo root with `uv run` and `PYTHONUTF8=1`. Write scripts containing Arabic with a file tool, not
