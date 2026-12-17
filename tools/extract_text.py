@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dat import Dat
 import mcd
 
-SKIP_FONTS = {0, 10, 11, 17, 18, 23, 19, 27, 28, 29}  # system / CJK fonts: never translated
+SKIP_FONTS = {0, 10, 11, 17, 18, 19, 27, 28, 29}  # system (0) / CJK fonts: never translated. 23 = big title font (chapter titles)
 
 
 def sources():
@@ -71,7 +71,11 @@ def wanted(text, fonts):
 
 
 def main():
-    en = {}; by_text = {}; occ = []
+    # Existing en.json ids are kept forever (translations are keyed by id): texts already there keep their id, new
+    # texts are appended at the end (e.g. when a font is added to the extraction later).
+    en = json.load(open('text/en.json', encoding='utf-8')) if os.path.exists('text/en.json') else {}
+    by_text = {v: k for k, v in en.items()}
+    occ = []
     for p, nm in sources():
         m = mcd.parse(Dat(open(p, 'rb').read()).get(nm))
         names = {i: n.split(b'\0')[0].decode('cp932', 'replace') for h, i, n in m.events}
@@ -89,7 +93,9 @@ def main():
                     tid = key
                     if tid in en:
                         tid = f'{key}@{mi}'
-                    assert tid not in en, tid
+                    n = mi
+                    while tid in en:
+                        tid = f'{key}@{n}'; n += 1
                     en[tid] = text; by_text[text] = tid
                 occ.append([p, nm, mi, pi, tid, fonts.most_common(1)[0][0]])
     os.makedirs('text', exist_ok=True)

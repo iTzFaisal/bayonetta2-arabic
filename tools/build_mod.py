@@ -1,10 +1,11 @@
 """Build the Arabic mod (Bayonetta 2).
 
-  uv run python tools/build_mod.py [text] [pack]        (default: text pack)
+  uv run python tools/build_mod.py [text] [sprites] [pack] [release]        (default: text sprites pack)
 
 text: text/ar_*.json (+ text/fixups.json) -> every MCD-carrying DAT in work/occ.json -> work/out/romfs/<path>.dat
-pack: work/out/romfs/**.dat packed into a copy of the game's data005.cpk -> dist/iTzFaisal-Arabic/romfs/data005.cpk
-      (local test build: that CPK still holds original game files, never publish it as is - see AGENTS.md)
+sprites: text/ui/*.json (+ text/ui_fixups.json) -> redrawn UI sprites (ui/*_us.dat, uisptex/*_us.dat)
+pack: work/out/romfs/**.dat -> dist/iTzFaisal-Arabic/romfs/data005.cpk, a patch-layer CPK holding ONLY our files
+      (the game falls back to its base CPKs for everything else); work/mod/... = original data005 + ours for tests
 """
 import glob
 import json
@@ -68,6 +69,8 @@ def text():
 
 
 def pack():
+    """dist: data005.cpk holding ONLY our files (a patch layer over the base CPKs: no other game files).
+    work/mod: test copy = original data005.cpk + our files (what the Eden test harness deploys)."""
     import cpk_build
     new = {}
     for p in glob.glob(f'{OUT}/**/*.dat', recursive=True):
@@ -76,16 +79,46 @@ def pack():
         new[rel] = (b, len(b))
     dst = f'{MOD}/data005.cpk'
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    n = cpk_build.build('work/romfs/data005.cpk', dst, new)
-    print(f'pack: {dst} ({n} files, {len(new)} ours, {os.path.getsize(dst) >> 20} MiB)')
+    n = cpk_build.build('work/romfs/data005.cpk', dst, new, keep_old=False)
+    print(f'pack: {dst} ({n} files, {os.path.getsize(dst) >> 20} MiB, ours only)')
+    tst = 'work/mod/iTzFaisal-Arabic/romfs/data005.cpk'
+    os.makedirs(os.path.dirname(tst), exist_ok=True)
+    cpk_build.build('work/romfs/data005.cpk', tst, new, keep_old=True)
+    print(f'pack: {tst} (test copy: original data005 + ours)')
+
+
+def release():
+    """zip for the GitHub release: iTzFaisal-Arabic/ (romfs/data005.cpk only) + README + licenses + .sha256"""
+    import glob
+    import hashlib
+    import zipfile
+    dst = 'dist/iTzFaisal-Arabic.zip'
+    items = []
+    for p in sorted(glob.glob('dist/iTzFaisal-Arabic/**/*', recursive=True)):
+        if os.path.isfile(p):
+            items.append((p, p.split('dist/', 1)[1].replace(os.sep, '/')))
+    for p in ['README.md', 'LICENSE'] + sorted(glob.glob('LICENSES/*') + glob.glob('fonts/*OFL*')):
+        if os.path.isfile(p):
+            items.append((p, 'licenses/' + os.path.basename(p)))
+    with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+        for p, arc in items:
+            z.write(p, arc)
+    h = hashlib.sha256(open(dst, 'rb').read()).hexdigest()
+    open(dst + '.sha256', 'w').write(f'{h}  {os.path.basename(dst)}\n')
+    print(f'release: {dst} ({len(items)} files, {os.path.getsize(dst) >> 20} MiB, sha256 {h[:16]}...)')
 
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
-    steps = sys.argv[1:] or ['text', 'pack']
+    steps = sys.argv[1:] or ['text', 'sprites', 'pack']
     if 'text' in steps:
         import shutil
         shutil.rmtree(OUT, ignore_errors=True)
         text()
+    if 'sprites' in steps:
+        import sprite_build
+        sprite_build.build_all()
     if 'pack' in steps:
         pack()
+    if 'release' in steps:
+        release()

@@ -18,7 +18,25 @@ same studio, reused `artext.py`, `bntx.py`, `cpk.py`, `cpk_build.py`, fonts).
   6040, 7010, phf20_0004/0053): check in-game.
 - Phase 6 done: `tools/build_mod.py` (222/223 DATs, ~15 s). Verified in Eden: title, wheel, Load, Options,
   difficulty, loading, prologue subtitles (right-aligned multi-line).
-- Phase 7 next: baked-text sprites (`ui/`, `uisptex/`, "NORMAL", chapter names in save slots, ...).
+- Phase 7 done: 323 sprites redrawn in 95 files (`text/ui/hud.json` gameplay/HUD/medals/banners + `text/ui/cards.json`
+  228 name-card sprites: gold/dark name, Gothic deco name in Aref Ruqaa, class lines). User agreed scope: gameplay
+  + cards; logos (THE WORLD OF BAYONETTA 2), credits, copyright, concept-art gallery pages, fantasy script stay.
+  Eden check: Load slot banner "عادي" clean; wheel/Load/autosave OK. Still to eyeball in play: HUD verdicts,
+  MISSION FAILED, ending, medal names, shop "HOT!"/Gates of Hell, name cards in the Gallery.
+- Font 23 (big title font: chapter titles in `mmCTT000`, "PRESENT DAY", "Results"...) was wrongly skipped as a
+  system font; now extracted: 26 new ids appended (chunk_18/ar_18), chapter select verified in Eden ("عالم الفوضى").
+  Font 0 ("PLEASE WAIT", "Store Manager", "DEMO") stays skipped: its glyphs are dark-on-white with alpha 255.
+- Phase 8: user tested the mod: working.
+- Phase 9 (release prep) done, NOT published yet:
+  - `data005.cpk` in `dist/iTzFaisal-Arabic/romfs/` is now a **patch layer holding only our 317 files** (no other
+    game files; `cpk_build.build(..., keep_old=False)`). Verified in Eden: title, wheel, Options all fine; the game
+    falls back to its base CPKs. `work/mod/` (git/work ignored) keeps the test copy = original data005 + ours.
+  - `build_mod.py release` -> `dist/iTzFaisal-Arabic.zip` (48 MiB; iTzFaisal-Arabic/ + licenses/) + `.sha256`.
+    Zip extracted to an empty folder boots in Eden (md5 7cb330df60e97d4b83e4fc475faa36d9).
+  - README.md (bilingual), REDDIT_POST.md, LICENSE (MIT), LICENSES/CC-BY-NC-SA-4.0.txt, fonts OFLs.
+  - tools/ cleaned (B1 leftovers removed); `tools/extract_cpk.py` rewritten for B2 (`_us.dat` -> work/x).
+  - work/eden_test deleted (had copied keys). Publish plan awaiting user's yes: gh repo create
+    iTzFaisal/bayonetta2-arabic --public, push, gh release create v1.0 dist/iTzFaisal-Arabic.zip.
 
 ## Running the tools
 - Run from the repo root with `uv run` and `PYTHONUTF8=1`. Write scripts containing Arabic with a file tool, not
@@ -30,7 +48,9 @@ uv run tools/mcd.py            # asserts every MCD rebuilds byte-identically (56
 uv run tools/extract_text.py   # -> text/en.json + work/occ.json
 uv run tools/split_chunks.py text/en.json --max 12000 --names-key '^mm' --names-max 40   # -> text/chunk_00..17
 uv run tools/check_ar.py text/ar_NN.json --tokens '\{[^{}]*\}'   # 0 errors before building
-uv run tools/build_mod.py      # text + pack -> dist/iTzFaisal-Arabic/romfs/data005.cpk (local test only)
+uv run tools/catalog_ui.py     # crop every US UI sprite, compare with other languages -> work/ui_catalog.json, work/sheets
+uv run tools/build_mod.py      # text + sprites + pack -> dist/iTzFaisal-Arabic/romfs/data005.cpk (local test only)
+uv run tools/preview_sprites.py ui_hud1   # before/after sheets -> work/sprite_preview/<filter>/
 ```
 
 ## Formats (tools/)
@@ -81,8 +101,17 @@ uv run tools/build_mod.py      # text + pack -> dist/iTzFaisal-Arabic/romfs/data
   reversed, `mcd_build.swap_highlights` swaps open/close groups before reversal. Keep it if you touch the composer.
 - Case: the CPK holds both `mm/mmOPT000_us.dat` (data000) and `mm/mmopt000_us.dat` (data005, newer). On Windows
   `work/x` keeps one name with data005's content; `cpk_build` matches names case-insensitively.
-- Translations are keyed by `en.json` ids. Changing extraction order or filtering silently attaches translations to
-  the wrong lines.
+- UI sprites: catalog numbers (`work/ui_catalog.json`) are the keys of `text/ui/*.json`; a translation applies to every
+  sprite with the same pixel hash (`dup`). `cls=diff` = pixels differ from some other language; `same`/`allsame` may
+  still hold English art (checked by eye; unused test sprites 1925-1951 in ui_test are skipped).
+  `mixed` = text on a plate: box `[x0,y0,x1,y1]` in the sprite is inpainted, `erase: tile` rebuilds a patterned banner
+  from mirrored tiles of the clean strip left of the box; boxes in transparent sprites are just cleared.
+  `*_deco` sprites use Aref Ruqaa (`fonts/ArefRuqaa.ttf`); others El Messiri. ASTC uisptex textures (BC3 rewrite: fmt
+  field patched to 0x1c01, `wtp.make(check_fmt=False)`); BC1/BC3/RGBA8 textures re-encoded only on touched blocks.
+  Texture decode supports all ASTC block sizes now.
+- Translations are keyed by `en.json` ids. `extract_text.py` now keeps existing ids (texts already in `en.json`
+  keep their id; new texts are appended at the end), so re-running it after widening the filter is safe. Never
+  reorder or re-chunk existing ids.
 - Keep Arabic in logical order in JSON; the builder shapes and reverses. Don't pre-shape, and don't add RLM/LRM or
   kashida.
 

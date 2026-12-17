@@ -40,7 +40,8 @@ def crops(path, keys):
 
 def main():
     flt = sys.argv[1] if len(sys.argv) > 1 else ''
-    os.makedirs('work/sprite_preview', exist_ok=True)
+    out = 'work/sprite_preview/' + (flt.replace('/', '_').replace(os.sep, '_') or 'all')
+    os.makedirs(out, exist_ok=True)
     tiles = []
     for rel, items in sorted(plan().items()):
         if flt not in rel or not os.path.exists(f'work/out/romfs/{rel}'):
@@ -59,7 +60,7 @@ def main():
 
     def flush():
         nonlocal k
-        page.crop((0, 0, W, y + rowh + 30)).save(f'work/sprite_preview/{k:02d}.jpg', quality=88); k += 1
+        page.crop((0, 0, W, y + rowh + 30)).save(f'{out}/{k:02d}.jpg', quality=88); k += 1
 
     for label, a, b in tiles:
         ims = []

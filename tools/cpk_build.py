@@ -62,8 +62,9 @@ def pad(n, a=ALIGN):
     return (n + a - 1) // a * a
 
 
-def build(src, dst, new):
-    """new: {path: (stored_bytes, extract_size)}"""
+def build(src, dst, new, keep_old=True):
+    """new: {path: (stored_bytes, extract_size)}
+    keep_old=False: TOC holds only the new files (the archive is a patch layer; untouched files come from the base CPKs)"""
     c = CPK(src)
     h = dict(c.hdr)
     _, hcols, _ = c.chunk(0, b"CPK ")
@@ -82,6 +83,8 @@ def build(src, dst, new):
         p = low.get(p.lower(), p)   # replace in place, keeping the archive's own spelling
         files[p] = ("new", b, len(b), ex, 0)
         times.setdefault(p, t0)
+    if not keep_old:
+        files = {p: k for p, k in files.items() if k[0] == "new"}
     names = sorted(files, key=str.lower)
 
     def toc(offs):

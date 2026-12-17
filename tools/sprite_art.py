@@ -185,7 +185,7 @@ def compose(text, w, h, st, align="c", px=None, src=None, tight=False, boxfit=Fa
     ALEF = alef(face)
     px = px or st.cap / ALEF * size
     pitch0 = st.pitch if len(st.bases) > 1 else (h / max(n, 1) if n > 1 else h)
-    for _ in range(40):
+    for _ in range(120):
         f = font(px, face)
         gap = px * 0.12
 
@@ -217,14 +217,15 @@ def compose(text, w, h, st, align="c", px=None, src=None, tight=False, boxfit=Fa
             pitch = min(pitch0, avail / (n - 1))
             okv = pitch >= px * 0.80
         else:
-            okv = ext[0][0] + ext[0][1] <= h - 2 * min(m, 1)
+            okv = ext[0][0] + ext[0][1] <= h - 2 * min(m, 2)
         if tw <= w - 2 * min(m, 2) and okv:
             break
-        px *= 0.965
+        # jump straight to the width that fits when far off (blurred glow layers measure a huge cap), else nudge down
+        px *= min(0.965, max(0.3, (w - 2 * min(m, 2)) / max(tw, 1) * 0.97)) if tw > w - 2 * min(m, 2) else 0.965
     # ---- baselines
     if n == 1:
         b = st.bases[0] if len(st.bases) == 1 else (h + ext[0][0] - ext[0][1]) / 2
-        mm = min(m, 1)
+        mm = min(m, 2)
         b = min(b, h - mm - ext[0][1])
         b = max(b, ext[0][0] + mm)
         bs = [b]
@@ -287,7 +288,8 @@ def draw_mixed(crop, parts, others=(), face=FACE, size=SIZE):
         if reg.size == 0:
             continue
         ring = np.concatenate([reg[0], reg[-1], reg[:, 0], reg[:, -1]])
-        opaque = np.median(ring[:, 3]) > 128
+        # opaque if the box mostly sits on art (banners, badges); a text box on transparency (median border ~0) is just cleared
+        opaque = (reg[..., 3] > 128).mean() > 0.35 and np.median(ring[:, 3]) > 32
         if opaque:
             bg = np.median(ring[:, :3].astype(float), 0)
             pad = 6
@@ -300,6 +302,12 @@ def draw_mixed(crop, parts, others=(), face=FACE, size=SIZE):
             sub = (diff > 22)[y0 - Y0 : y1 - Y0, x0 - X0 : x1 - X0]
             mask[y0 - Y0 : y1 - Y0, x0 - X0 : x1 - X0] = cv2.dilate(sub.astype(np.uint8), np.ones((5, 5), np.uint8))
             clean = cv2.inpaint(big[..., :3].copy(), mask, 4, cv2.INPAINT_TELEA)
+            if p.get("erase") == "tile":
+                # patterned plate (banners): rebuild the erased zone from mirrored tiles of the clean strip left of it
+                sw = min(32, X0)
+                src = crop[Y0:Y1, X0 - sw:X0, :3].astype(np.float32)
+                tiles = np.concatenate([e for _ in range(4) for e in (src, src[:, ::-1])], 1)
+                clean = np.ascontiguousarray(tiles[:, :X1 - X0]).astype(np.uint8)
             acc, cnt = np.zeros(clean.shape, np.float32), np.zeros(mask.shape, np.float32)
             est = cv2.GaussianBlur(clean, (0, 0), 3).astype(np.float32)
             for p2 in others:
