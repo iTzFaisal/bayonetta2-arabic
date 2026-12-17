@@ -33,7 +33,8 @@ same studio, reused `artext.py`, `bntx.py`, `cpk.py`, `cpk_build.py`, fonts).
     falls back to its base CPKs. `work/mod/` (git/work ignored) keeps the test copy = original data005 + ours.
   - `build_mod.py release` -> `dist/iTzFaisal-Arabic.zip` (48 MiB; iTzFaisal-Arabic/ + licenses/) + `.sha256`.
     Zip extracted to an empty folder boots in Eden (md5 7cb330df60e97d4b83e4fc475faa36d9).
-  - README.md (bilingual), REDDIT_POST.md, LICENSE (MIT), LICENSES/CC-BY-NC-SA-4.0.txt, fonts OFLs.
+  - README.md (bilingual), REDDIT_POST.md, LICENSE = CC BY-NC-SA 4.0 (whole project; user's choice, no MIT),
+    fonts OFLs.
   - tools/ cleaned (B1 leftovers removed); `tools/extract_cpk.py` rewritten for B2 (`_us.dat` -> work/x).
   - work/eden_test deleted (had copied keys). Publish plan awaiting user's yes: gh repo create
     iTzFaisal/bayonetta2-arabic --public, push, gh release create v1.0 dist/iTzFaisal-Arabic.zip.

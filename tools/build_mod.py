@@ -97,7 +97,7 @@ def release():
     for p in sorted(glob.glob('dist/iTzFaisal-Arabic/**/*', recursive=True)):
         if os.path.isfile(p):
             items.append((p, p.split('dist/', 1)[1].replace(os.sep, '/')))
-    for p in ['README.md', 'LICENSE'] + sorted(glob.glob('LICENSES/*') + glob.glob('fonts/*OFL*')):
+    for p in ['README.md', 'LICENSE'] + sorted(glob.glob('fonts/*OFL*')):
         if os.path.isfile(p):
             items.append((p, 'licenses/' + os.path.basename(p)))
     with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:

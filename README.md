@@ -117,8 +117,7 @@ big title font); keep it separate when re-splitting into chunks.
 
 ## License
 
-- Code (`tools/`): [MIT](LICENSE)
-- Arabic translation, sprite translations and guides (`text/`): [CC BY-NC-SA 4.0](LICENSES/CC-BY-NC-SA-4.0.txt), to the extent of the translator's own rights
+- Everything in this project (code in `tools/`, the Arabic translation and guides in `text/`): [CC BY-NC-SA 4.0](LICENSE) (Attribution-NonCommercial-ShareAlike 4.0 International), to the extent of the authors' own rights
 - Fonts (`fonts/`): Markazi Text, El Messiri and Aref Ruqaa, SIL Open Font License 1.1 (license texts alongside)
 
 Bayonetta 2 and its content belong to SEGA, PlatinumGames and their respective owners. This project is not
